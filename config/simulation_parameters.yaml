@@ -1,0 +1,7 @@
+base_yield_tonnes_per_hectare: 4.8
+assumptions:
+  irrigation_delay_penalty_per_day: 0.035
+  fertilizer_reduction_penalty_per_percent: 0.003
+  temperature_penalty_per_celsius: 0.04
+  rainfall_change_penalty_per_percent: 0.0015
+  moisture_stress_multiplier: 1.5

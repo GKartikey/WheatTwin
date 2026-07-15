@@ -1,0 +1,44 @@
+services:
+  influxdb:
+    image: influxdb:2.7
+    ports: ["8086:8086"]
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: ${INFLUX_USERNAME:-admin}
+      DOCKER_INFLUXDB_INIT_PASSWORD: ${INFLUX_PASSWORD:-wheattwin-password}
+      DOCKER_INFLUXDB_INIT_ORG: ${INFLUX_ORG:-wheattwin}
+      DOCKER_INFLUXDB_INIT_BUCKET: ${INFLUX_BUCKET:-wheat_data}
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${INFLUX_TOKEN:-wheattwin-dev-token}
+    volumes: [influx_data:/var/lib/influxdb2]
+    healthcheck: {test: ["CMD", "influx", "ping", "--host", "http://localhost:8086"], interval: 10s, timeout: 5s, retries: 10}
+  mosquitto:
+    image: eclipse-mosquitto:2
+    ports: ["1883:1883"]
+    volumes: [./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf]
+  backend:
+    build: {context: ., dockerfile: backend/Dockerfile}
+    ports: ["8000:8000"]
+    environment: &service_env
+      INFLUX_URL: http://influxdb:8086
+      INFLUX_TOKEN: ${INFLUX_TOKEN:-wheattwin-dev-token}
+      INFLUX_ORG: ${INFLUX_ORG:-wheattwin}
+      INFLUX_BUCKET: ${INFLUX_BUCKET:-wheat_data}
+      MQTT_BROKER: mosquitto
+      CORS_ORIGINS: http://localhost:5173
+    depends_on: {influxdb: {condition: service_healthy}, mosquitto: {condition: service_started}}
+  mqtt-ingestion:
+    build: {context: ., dockerfile: mqtt-ingestion/Dockerfile}
+    environment: *service_env
+    depends_on: {influxdb: {condition: service_healthy}, mosquitto: {condition: service_started}}
+  sensor-simulator:
+    build: {context: ., dockerfile: sensor-simulator/Dockerfile}
+    environment:
+      MQTT_BROKER: mosquitto
+      SIMULATOR_INTERVAL_SECONDS: ${SIMULATOR_INTERVAL_SECONDS:-5}
+    depends_on: [mosquitto]
+  frontend:
+    build: {context: ., dockerfile: frontend/Dockerfile}
+    ports: ["5173:5173"]
+    environment: {VITE_API_URL: http://localhost:8000}
+    depends_on: [backend]
+volumes: {influx_data: {}}

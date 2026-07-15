@@ -1,0 +1,9 @@
+soil_moisture: {critical_low: 15, low: 22, optimal_high: 38, high: 48}
+ambient_temperature: {moderate_high: 32, high: 36, critical_high: 40}
+soil_ph: {minimum: 6.0, optimal_min: 6.3, optimal_max: 7.0, maximum: 7.5}
+nutrients:
+  nitrogen: {low: 35, optimal: 45}
+  phosphorus: {low: 20, optimal: 30}
+  potassium: {low: 25, optimal: 35}
+rainfall: {heavy_mm: 12}
+stale_minutes: 2
